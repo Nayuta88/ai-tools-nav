@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 工具导航 - 热门 AI 工具分类、推荐与收藏</title>
+<meta name="description" content="聚合热门 AI 工具，按对话、写作、编程、图像、视频等分类展示，支持搜索、个性化推荐与本地收藏。">
+<meta name="color-scheme" content="light dark">
+<script>
+// 在首次绘制前恢复主题，避免闪烁
+(function () {
+  try {
+    var t = localStorage.getItem('aitoolnav.theme');
+    if (t !== 'light' && t !== 'dark') t = null;
+    if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<style>
+/* 设计令牌。圆角规则：小控件 8px / 按钮与输入框 12px / 卡片容器 16px / 筛选标签为胶囊形 / 纯图标按钮为圆形 */
+:root {
+  --bg: #F6F6F7;
+  --surface: #FFFFFF;
+  --surface-2: #EFEFF1;
+  --surface-3: #E6E7EA;
+  --text: #1B1C1F;
+  --text-2: #4B4E56;
+  --text-3: #62666E;
+  --border: #E3E4E8;
+  --border-strong: #CFD1D6;
+  --accent: #B43B1D;
+  --accent-fg: #B43B1D; /* 浅色强调底上的文字 */
+  --accent-ink: #FFFFFF;
+  --accent-soft: #FBEAE4;
+  --accent-border: #E6B9AC;
+  --shadow: 0 1px 2px rgba(27, 28, 31, .04), 0 8px 24px rgba(27, 28, 31, .06);
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 16px;
+  --header-h: 64px;
+  --font: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, "SF Mono", Consolas, "Courier New", monospace;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+[data-theme="dark"] {
+  --bg: #121316;
+  --surface: #1A1C20;
+  --surface-2: #24262B;
+  --surface-3: #2D3036;
+  --text: #EDEEF0;
+  --text-2: #B9BCC3;
+  --text-3: #8E929B;
+  --border: #2C2F35;
+  --border-strong: #3B3F47;
+  --accent: #F26B4A;
+  --accent-fg: #FFB59E; /* 浅色强调底上的文字 */
+  --accent-ink: #1A1109;
+  --accent-soft: rgba(242, 107, 74, .14);
+  --accent-border: rgba(242, 107, 74, .42);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 28px rgba(0, 0, 0, .28);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--header-h) + 16px); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.6 var(--font);
+  transition: background-color .2s ease, color .2s ease;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 8px 14px; background: var(--accent); color: var(--accent-ink); border-radius: var(--r-m); }
+.skip:focus { top: 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.wrap { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 顶栏 ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 40;
+  height: var(--header-h);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(160%) blur(12px);
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+@supports not (backdrop-filter: blur(1px)) { .site-header { background: var(--bg); } }
+.header-row { height: var(--header-h); display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: .01em; white-space: nowrap; }
+.brand-mark { width: 28px; height: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 5px; border-radius: 8px; background: var(--text); }
+.brand-mark i { border-radius: 2px; background: var(--bg); }
+.brand-mark i:last-child { background: var(--accent); }
+
+.search { position: relative; flex: 1; max-width: 520px; }
+.search .ic { position: absolute; left: 13px; top: 50%; translate: 0 -50%; color: var(--text-3); pointer-events: none; }
+.search input {
+  width: 100%; height: 40px; padding: 0 44px 0 40px;
+  border: 1px solid var(--border-strong); border-radius: var(--r-m);
+  background: var(--surface); color: var(--text); outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.search input::placeholder { color: var(--text-3); opacity: 1; }
+.search input::-webkit-search-cancel-button, .search input::-webkit-search-decoration { display: none; }
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search kbd {
+  position: absolute; right: 10px; top: 50%; translate: 0 -50%;
+  min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center;
+  font: 12px/1 var(--mono); color: var(--text-3);
+  border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px;
+}
+.search.has-value kbd { display: none; }
+.search-clear {
+  position: absolute; right: 6px; top: 50%; translate: 0 -50%;
+  width: 28px; height: 28px; display: none; place-items: center;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text-3);
+}
+.search.has-value .search-clear { display: grid; }
+.search-clear:hover { background: var(--surface-2); color: var(--text); }
+
+.header-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.view-switch { display: flex; padding: 3px; border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface); }
+.view-switch button {
+  display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--text-2); font-weight: 500;
+  transition: background-color .15s ease, color .15s ease;
+}
+.view-switch button:hover { color: var(--text); }
+.view-switch button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.count-pill { min-width: 20px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: 10px; font: 12px/1 var(--mono); background: var(--surface-3); color: var(--text-2); }
+.view-switch button[aria-pressed="true"] .count-pill { background: var(--accent); color: var(--accent-ink); }
+.icon-btn {
+  width: 40px; height: 40px; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface); color: var(--text-2);
+  transition: background-color .15s ease, color .15s ease, transform .1s ease;
+}
+.icon-btn:hover { color: var(--text); background: var(--surface-2); }
+.icon-btn:active { transform: scale(.96); }
+
+/* ---------- 首屏 ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 48px; padding-block: 48px 32px; }
+.hero h1 { margin: 0; max-width: 15em; font-size: clamp(28px, 3.4vw, 44px); line-height: 1.2; letter-spacing: -.01em; font-weight: 700; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lede { margin: 14px 0 0; max-width: 34em; color: var(--text-2); font-size: 16px; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 22px; }
+.stat b { display: block; font: 600 24px/1.2 var(--mono); }
+.stat span { color: var(--text-3); font-size: 13px; }
+
+.quick { width: 316px; }
+.quick-title { margin: 0 0 10px 2px; color: var(--text-3); font-size: 13px; font-weight: 600; }
+.quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.quick-item { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: var(--r-m); transition: background-color .15s ease; }
+.quick-item:hover { background: var(--surface); box-shadow: var(--shadow); }
+.quick-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-2); }
+
+/* ---------- 工具图标：首字母兜底，真实图标加载后覆盖 ---------- */
+.logo {
+  position: relative; width: 40px; height: 40px; flex: none;
+  display: grid; place-items: center; overflow: hidden;
+  border-radius: 10px; background: var(--surface-2); color: var(--text-2);
+  font-weight: 650; font-size: 17px; text-transform: uppercase;
+}
+.logo::before { content: ""; position: absolute; inset: 0; border: 1px solid var(--border); border-radius: inherit; }
+.logo img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 7px; object-fit: contain; background: #FFFFFF; opacity: 0; transition: opacity .2s ease; }
+.logo img.loaded { opacity: 1; }
+.logo-sm { width: 32px; height: 32px; border-radius: 8px; font-size: 14px; }
+.logo-sm img { padding: 6px; }
+.logo-lg { width: 48px; height: 48px; border-radius: 12px; font-size: 20px; }
+.logo-lg img { padding: 8px; }
+
+/* ---------- 推荐 ---------- */
+.reco { padding-block: 8px 40px; }
+.reco-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.reco-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.005em; }
+.reco-head h2 .ic { color: var(--accent); }
+.reco-head p { margin: 4px 0 0; color: var(--text-3); font-size: 14px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
+  border: 1px solid var(--border-strong); border-radius: var(--r-m);
+  background: var(--surface); color: var(--text); font-weight: 550; white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--text-3); }
+.btn:active { transform: scale(.98); }
+.btn-sm { height: 34px; padding: 0 12px; font-size: 14px; }
+.btn-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+.btn-ghost:hover { background: var(--surface-2); border-color: transparent; color: var(--text); }
+.btn-danger { color: var(--accent); border-color: var(--accent-border); }
+.btn-danger:hover { background: var(--accent-soft); border-color: var(--accent); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+.reco-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.reco-card {
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  padding: 18px; border: 1px solid var(--border); border-radius: var(--r-l);
+  background: var(--surface); transition: transform .25s var(--ease), border-color .15s ease, box-shadow .25s var(--ease);
+}
+.reco-card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow); }
+.reco-top { display: flex; align-items: center; gap: 12px; padding-right: 34px; }
+.reco-top b { font-size: 16px; }
+.reco-top small { display: block; color: var(--text-3); font-size: 13px; }
+.reco-desc { margin: 0; color: var(--text-2); font-size: 14px; }
+.reco-why { display: flex; align-items: flex-start; gap: 6px; margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--border-strong); color: var(--text-3); font-size: 13px; }
+.reco-why .ic { width: 15px; height: 15px; margin-top: 3px; color: var(--accent); }
+
+/* ---------- 收藏按钮 ---------- */
+.fav {
+  position: absolute; right: 12px; top: 12px; z-index: 2;
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--text-3);
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.fav:hover { background: var(--surface); color: var(--accent); border-color: var(--border); box-shadow: var(--shadow); }
+.fav[aria-pressed="true"] { color: var(--accent); }
+.fav[aria-pressed="true"] .ic { fill: currentColor; }
+.fav.pop .ic { animation: fav-pop .32s var(--ease); }
+@keyframes fav-pop { 0% { transform: scale(1); } 45% { transform: scale(1.32); } 100% { transform: scale(1); } }
+
+/* ---------- 目录 ---------- */
+.dir { display: grid; grid-template-columns: 224px minmax(0, 1fr); align-items: start; gap: 40px; padding-bottom: 56px; border-top: 1px solid var(--border); }
+.sidebar { position: sticky; top: calc(var(--header-h) + 24px); max-height: calc(100dvh - var(--header-h) - 48px); overflow: auto; padding: 24px 0; }
+.sidebar h2, .toolbar-group h3 { margin: 0 0 8px; color: var(--text-3); font-size: 13px; font-weight: 600; }
+.cat-list { display: grid; gap: 2px; }
+.cat {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 12px;
+  border: 0; border-radius: var(--r-m); background: transparent; color: var(--text-2); text-align: left;
+  transition: background-color .15s ease, color .15s ease;
+}
+.cat:hover { background: var(--surface-2); color: var(--text); }
+.cat[aria-current="true"] { background: var(--accent-soft); color: var(--accent-fg); font-weight: 600; }
+.cat .ic { width: 17px; height: 17px; }
+.cat .n { margin-left: auto; font: 12px/1 var(--mono); color: var(--text-3); }
+.cat[aria-current="true"] .n { color: var(--accent-fg); }
+.mobile-cats { display: none; }
+
+.dir-main { min-width: 0; padding: 24px 0 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
+.dir-title { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 22px; font-weight: 650; }
+.dir-title .n { color: var(--text-3); font: 14px/1 var(--mono); }
+.toolbar-spacer { flex: 1; }
+.sort { display: flex; align-items: center; gap: 8px; color: var(--text-3); font-size: 14px; }
+.sort select {
+  height: 34px; padding: 0 30px 0 12px; appearance: none;
+  border: 1px solid var(--border-strong); border-radius: var(--r-s); background-color: var(--surface); color: var(--text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888C94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 14px;
+}
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text-2); font-size: 14px; white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.chip:hover { border-color: var(--text-3); color: var(--text); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-fg); font-weight: 600; }
+.result-note { margin: 0 0 14px; color: var(--text-3); font-size: 14px; }
+.result-note b { color: var(--text); font-weight: 600; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 16px; }
+.card {
+  position: relative; display: flex; flex-direction: column; gap: 12px;
+  padding: 16px; border: 1px solid var(--border); border-radius: var(--r-l); background: var(--surface);
+  transition: transform .25s var(--ease), border-color .15s ease, box-shadow .25s var(--ease);
+  .grid.anim .card { animation: card-in .3s var(--ease) both; animation-delay: calc(min(var(--i), 10) * 22ms); }
+}
+@keyframes card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow); }
+.card-link { position: absolute; inset: 0; border-radius: inherit; }
+.card-link:focus-visible { outline-offset: 3px; }
+.card-head { display: flex; align-items: center; gap: 12px; padding-right: 34px; }
+.card-head b { display: block; font-size: 16px; line-height: 1.3; }
+.card-meta { color: var(--text-3); font-size: 12.5px; }
+.card-desc { margin: 0; color: var(--text-2); font-size: 14px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-foot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 2px; }
+.tag { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); font-size: 12px; }
+.card-go { margin-left: auto; display: flex; align-items: center; color: var(--text-3); transition: color .15s ease, translate .2s var(--ease); }
+.card:hover .card-go { color: var(--accent); translate: 2px -2px; }
+
+/* ---------- 空状态 ---------- */
+.empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 6px; padding: 56px 24px; text-align: center; border: 1px dashed var(--border-strong); border-radius: var(--r-l); color: var(--text-2); animation: card-in .3s var(--ease) both; }
+.empty .ic { width: 34px; height: 34px; margin-bottom: 8px; color: var(--text-3); stroke-width: 1.4; }
+.empty h3 { margin: 0; font-size: 17px; color: var(--text); }
+.empty p { margin: 0 0 12px; max-width: 32em; font-size: 14px; }
+.empty .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* ---------- 页脚与提示 ---------- */
+.site-footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--text-3); font-size: 13px; }
+.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 60; translate: -50% 16px;
+  display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px; border-radius: var(--r-m);
+  background: var(--text); color: var(--bg); font-size: 14px; box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, translate .3s var(--ease);
+}
+.toast.show { opacity: 1; translate: -50% 0; pointer-events: auto; }
+.toast button { height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .14); color: inherit; font-size: 13px; font-weight: 600; }
+[data-theme="dark"] .toast button { background: rgba(0, 0, 0, .16); }
+.toast button:hover { background: rgba(255, 255, 255, .24); }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1080px) {
+  .reco-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 28px; }
+  .quick { width: 100%; }
+  .quick-grid { grid-template-columns: repeat(8, 1fr); }
+  .view-switch button .label { display: none; }
+  .view-switch button { padding: 0 10px; }
+}
+@media (max-width: 860px) {
+  :root { --header-h: 56px; }
+  .wrap { padding: 0 16px; }
+  .brand-name, .search kbd { display: none; }
+  .header-row { gap: 10px; }
+  .hero { padding-block: 32px 20px; }
+  .quick-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; }
+  .quick-item { flex: 0 0 76px; scroll-snap-align: start; }
+  .dir { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .sidebar { display: none; }
+  .mobile-cats { display: flex; gap: 8px; overflow-x: auto; padding: 16px 0 4px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .mobile-cats .chip { scroll-snap-align: start; display: inline-flex; align-items: center; gap: 6px; }
+  .mobile-cats .chip .n { font: 12px/1 var(--mono); opacity: .8; }
+  .dir-main { padding-top: 12px; }
+}
+@media (max-width: 560px) {
+  .hero h1 { font-size: 28px; }
+  .hero-stats { gap: 20px; }
+  .reco-grid { grid-template-columns: minmax(0, 1fr); }
+  .reco-head { align-items: flex-start; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .view-switch button .count-pill { display: none; }
+  .toolbar-spacer { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .card, .empty { opacity: 1; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#directory">跳到工具列表</a>
+
+<!-- 图标：Feather（MIT 许可），内联以避免外部依赖 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+</svg>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="#top" id="brand" aria-label="AI 工具导航，回到顶部">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">AI 工具导航</span>
+    </a>
+    <div class="search" id="searchBox">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="搜索工具，如「视频生成」「代码补全」" aria-label="搜索 AI 工具">
+      <kbd aria-hidden="true">/</kbd>
+      <button class="search-clear" id="searchClear" type="button" aria-label="清除搜索"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="header-actions">
+      <div class="view-switch" role="group" aria-label="切换视图">
+        <button type="button" id="viewAll" aria-pressed="true"><svg class="ic"><use href="#i-grid"/></svg><span class="label">全部工具</span></button>
+        <button type="button" id="viewFavs" aria-pressed="false"><svg class="ic"><use href="#i-heart"/></svg><span class="label">我的收藏</span><span class="count-pill mono" id="favCount">0</span></button>
+      </div>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="切换到深色模式"><svg class="ic"><use href="#i-moon"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap" aria-labelledby="heroTitle">
+    <div>
+      <h1 id="heroTitle">好用的 AI 工具，<em>一站找齐</em></h1>
+      <p class="lede">按分类浏览，按关键词搜索，或看看为你挑的推荐。收藏只保存在你自己的浏览器里。</p>
+      <div class="hero-stats">
+        <div class="stat"><b id="statTools">0</b><span>款工具</span></div>
+        <div class="stat"><b id="statCats">0</b><span>个分类</span></div>
+        <div class="stat"><b id="statFree">0</b><span>款免费或开源可用</span></div>
+      </div>
+    </div>
+    <div class="quick" aria-labelledby="quickTitle">
+      <p class="quick-title" id="quickTitle">常用直达</p>
+      <div class="quick-grid" id="quickGrid"></div>
+    </div>
+  </section>
+
+  <section class="reco wrap" aria-labelledby="recoTitle">
+    <div class="reco-head">
+      <div>
+        <h2 id="recoTitle"><svg class="ic"><use href="#i-sparkles"/></svg><span id="recoHeading">热门精选</span></h2>
+        <p id="recoHint"></p>
+      </div>
+      <button class="btn btn-sm" id="recoShuffle" type="button"><svg class="ic"><use href="#i-refresh"/></svg>换一批</button>
+    </div>
+    <div class="reco-grid" id="recoGrid"></div>
+  </section>
+
+  <section class="dir wrap" id="directory" aria-labelledby="dirTitle">
+    <nav class="sidebar" aria-label="工具分类">
+      <h2>分类</h2>
+      <div class="cat-list" id="catList"></div>
+    </nav>
+    <div class="dir-main">
+      <div class="mobile-cats" id="mobileCats" role="group" aria-label="按分类筛选"></div>
+      <div class="toolbar">
+        <h2 class="dir-title" id="dirTitle"><span id="dirName">全部工具</span><span class="n" id="dirCount"></span></h2>
+        <div class="toolbar-spacer"></div>
+        <div class="sort">
+          <label for="sortSelect">排序</label>
+          <select id="sortSelect">
+            <option value="default">综合排序</option>
+            <option value="name">名称</option>
+          </select>
+        </div>
+        <div class="filters" id="priceFilters" role="group" aria-label="按收费方式筛选"></div>
+        <div class="filters" id="regionFilters" role="group" aria-label="按地区筛选"></div>
+      </div>
+      <p class="result-note visually-hidden" id="resultNote" aria-live="polite"></p>
+      <div id="favsBar" hidden>
+        <button class="btn btn-sm btn-danger" id="clearFavs" type="button"><svg class="ic"><use href="#i-trash"/></svg>清空收藏</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>AI 工具导航：工具信息整理自各工具的公开资料，功能与收费以其官网为准。</span>
+    <span>收藏、访问记录与主题偏好仅保存在本地浏览器，不会上传。</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============ 分类 ============
+   icon 为页面内联 SVG 的 id；kw 是搜索时额外匹配的关键词 */
+const CATS = [
+  { id: 'all',      name: '全部工具',     icon: 'i-grid',      kw: '' },
+  { id: 'chat',     name: 'AI 对话助手',  icon: 'i-message',   kw: '聊天 问答 助理 chatbot' },
+  { id: 'write',    name: 'AI 写作',      icon: 'i-pen',       kw: '文案 小说 润色 写作' },
+  { id: 'code',     name: 'AI 编程',      icon: 'i-code',      kw: '开发 代码 编程 copilot ide' },
+  { id: 'image',    name: 'AI 图像',      icon: 'i-image',     kw: '绘画 绘图 图片 生图 logo' },
+  { id: 'video',    name: 'AI 视频',      icon: 'i-video',     kw: '视频生成 数字人 剪辑' },
+  { id: 'audio',    name: 'AI 音频',      icon: 'i-music',     kw: '音乐 配音 语音 转写' },
+  { id: 'office',   name: 'AI 办公',      icon: 'i-briefcase', kw: 'ppt 文档 会议 笔记 效率' },
+  { id: 'search',   name: 'AI 搜索',      icon: 'i-compass',   kw: '搜索引擎 问答 检索' },
+  { id: 'translate',name: 'AI 翻译',      icon: 'i-globe',     kw: '中英互译 双语 对照' },
+  { id: 'agent',    name: '智能体与自动化', icon: 'i-zap',     kw: 'agent 工作流 自动化 bot 机器人' },
+  { id: 'platform', name: '模型与开发平台', icon: 'i-cpu',     kw: 'api 大模型 开发者 推理' },
+  { id: 'local',    name: '开源与本地部署', icon: 'i-box',     kw: '本地运行 离线 开源' },
+];
+const CAT_BY_ID = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+const PRICING = {
+  free:     '免费',
+  freemium: '免费增值',
+  paid:     '付费',
+  oss:      '开源',
+};
+const REGION = { cn: '国内', global: '海外' };
+
+/* ============ 工具库 ============
+   字段顺序：[id, 名称, 官网, 分类, 收费方式, 地区, 是否热门, 简介, 标签, 别名, 图标地址]
+   收费方式：free 免费 / freemium 免费增值 / paid 付费 / oss 开源
+   图标地址可省略，省略时使用站点的 /favicon.ico；图标加载失败会回退为名称首字母。 */
+const RAW = [
+  /* ---- AI 对话助手 ---- */
+  ['chatgpt', 'ChatGPT', 'https://chatgpt.com/', 'chat', 'freemium', 'global', true,
+   'OpenAI 推出的 AI 助手，支持对话、写作、联网搜索、图像生成与语音交流。', ['对话', '写作', '联网搜索', '图像生成'], 'OpenAI GPT'],
+  ['claude', 'Claude', 'https://claude.ai/', 'chat', 'freemium', 'global', true,
+   'Anthropic 推出的 AI 助手，擅长长文本阅读、写作与分析复杂问题。', ['对话', '写作', '编程', '长文本'], 'Anthropic 克劳德', 'https://claude.com/icon.png'],
+  ['gemini', 'Gemini', 'https://gemini.google.com/', 'chat', 'freemium', 'global', true,
+   'Google 推出的多模态 AI 助手，可处理文字、图片、音频与视频，并与 Google 应用打通。', ['对话', '多模态', '联网搜索', '图像生成'], 'Google Gemini 谷歌'],
+  ['kimi', 'Kimi', 'https://www.kimi.com/', 'chat', 'freemium', 'cn', true,
+   '月之暗面推出的 AI 助手，以长文本阅读和联网搜索见长。', ['对话', '长文本', '联网搜索', '文档阅读'], '月之暗面 Moonshot', 'https://www.kimi.com/pwa-192.png'],
+  ['deepseek', 'DeepSeek', 'https://chat.deepseek.com/', 'chat', 'free', 'cn', true,
+   '深度求索推出的 AI 助手，以推理能力见长，并开放了开源模型。', ['对话', '推理', '编程', '开源'], '深度求索', 'https://fe-static.deepseek.com/chat/favicon.svg'],
+  ['doubao', '豆包', 'https://www.doubao.com/', 'chat', 'free', 'cn', true,
+   '字节跳动推出的 AI 助手，整合对话、图像生成、语音通话与智能体。', ['对话', '图像生成', '语音', '智能体'], '字节跳动 Doubao', 'https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/doubao_avatar_red_favicon_v2.png'],
+  ['qianwen', '千问', 'https://www.qianwen.com/', 'chat', 'freemium', 'cn', true,
+   '阿里巴巴推出的 AI 助手（原通义），支持对话、文档解析、图像生成与编程。', ['对话', '文档阅读', '图像生成', '编程'], '通义 通义千问 Qwen 阿里', 'https://img.alicdn.com/imgextra/i2/O1CN01taBbMS1CfyJoOt0lB_!!6000000000109-2-tps-80-80.png'],
+  ['yuanbao', '腾讯元宝', 'https://yuanbao.tencent.com/', 'chat', 'freemium', 'cn', true,
+   '腾讯推出的 AI 助手，可检索微信公众号内容，支持文档与图片理解。', ['对话', '联网搜索', '文档阅读', '图片理解'], '元宝 腾讯 混元'],
+  ['zhipu', '智谱清言', 'https://chatglm.cn/', 'chat', 'free', 'cn', false,
+   '智谱推出的 AI 助手，基于 GLM 大模型，支持智能体、文档问答与视频通话。', ['对话', '智能体', '文档阅读'], 'ChatGLM 智谱'],
+  ['spark', '讯飞星火', 'https://xinghuo.xfyun.cn/', 'chat', 'free', 'cn', false,
+   '科大讯飞推出的 AI 助手，在语音交互、办公与学习场景提供了较多功能。', ['对话', '语音', '办公', '学习'], '讯飞 Spark'],
+  ['grok', 'Grok', 'https://grok.com/', 'chat', 'freemium', 'global', true,
+   'xAI 推出的 AI 助手，可获取社交平台 X 上的实时信息，并支持图像生成。', ['对话', '联网搜索', '图像生成'], 'xAI'],
+  ['copilot', 'Microsoft Copilot', 'https://copilot.microsoft.com/', 'chat', 'freemium', 'global', true,
+   '微软推出的 AI 助手，可在浏览器、Windows 与 Microsoft 365 中使用。', ['对话', '联网搜索', '图像生成', '办公'], '微软 Copilot'],
+  ['lechat', 'Le Chat', 'https://chat.mistral.ai/', 'chat', 'freemium', 'global', false,
+   '法国 Mistral AI 推出的 AI 助手，响应速度快，支持多语言与多模态。', ['对话', '多模态', '开源'], 'Mistral'],
+  ['poe', 'Poe', 'https://poe.com/', 'chat', 'freemium', 'global', true,
+   'Quora 推出的多模型聊天平台，可在同一处切换 GPT、Claude、Gemini 等模型。', ['对话', '多模型', '智能体', '图像生成'], 'Quora'],
+
+  /* ---- AI 写作 ---- */
+  ['quillbot', 'QuillBot', 'https://quillbot.com/', 'write', 'freemium', 'global', true,
+   'AI 改写与润色工具，提供同义改写、语法检查、摘要生成与引用辅助。', ['改写', '润色', '语法检查', '英文写作'], '改写 润色'],
+  ['grammarly', 'Grammarly', 'https://www.grammarly.com/', 'write', 'freemium', 'global', true,
+   '英文写作辅助工具，针对语法、拼写、语气与清晰度给出修改建议。', ['语法检查', '润色', '英文写作'], '语法检查', 'https://static-web.grammarly.com/cms/master/public/favicon.ico'],
+  ['jasper', 'Jasper', 'https://www.jasper.ai/', 'write', 'paid', 'global', true,
+   '面向营销团队的 AI 写作工具，擅长广告、博客与品牌调性统一的文案。', ['营销文案', '团队协作', '品牌'], '营销文案', 'https://cdn.prod.website-files.com/6807ee8d73c233fb82842313/681e121b52f97ed0b2098aab_Favicon.png'],
+  ['copyai', 'Copy.ai', 'https://www.copy.ai/', 'write', 'freemium', 'global', false,
+   '面向营销与销售的 AI 文案工具，可按模板批量生成广告、邮件与社媒文案。', ['营销文案', '销售', '工作流'], '文案', 'https://cdn.prod.website-files.com/628288c5cd3e8411b90a36a4/6793eea386b5ac27242bb8eb_favicon_32x32px%20(1).png'],
+  ['sudowrite', 'Sudowrite', 'https://sudowrite.com/', 'write', 'paid', 'global', false,
+   '面向小说作者的 AI 写作工具，提供续写、改写、头脑风暴与情节构思。', ['小说', '创意写作', '改写'], '小说'],
+  ['xiezuocat', '秘塔写作猫', 'https://xiezuocat.com/', 'write', 'freemium', 'cn', true,
+   '面向中文写作的 AI 校对与改写工具，可检查病句、标点与用词。', ['中文写作', '校对', '改写'], '校对 病句'],
+  ['caiyun', '彩云小梦', 'https://www.xiaomengai.com/', 'write', 'freemium', 'cn', false,
+   'AI 故事续写工具，输入开头即可生成后续情节，并可设定角色与世界观。', ['小说', '创意写作', '续写'], '小梦AI 小说 续写', 'https://cdn-web.caiyunapp.com/dreamily/public/images/logo.png'],
+  ['biling', '笔灵AI写作', 'https://ibiling.cn/', 'write', 'freemium', 'cn', false,
+   '面向中文场景的 AI 写作平台，覆盖公文、论文、营销文案与自媒体稿件。', ['中文写作', '公文', '营销文案'], '论文 公文'],
+  ['wawa', '蛙蛙写作', 'https://wawawriter.com/', 'write', 'freemium', 'cn', false,
+   '面向网文作者的 AI 写作工具，支持大纲生成、章节续写与角色设定。', ['小说', '续写', '创意写作'], '网文'],
+
+  /* ---- AI 编程 ---- */
+  ['cursor', 'Cursor', 'https://cursor.com/', 'code', 'freemium', 'global', true,
+   '内置 AI 的代码编辑器，支持跨文件理解、自然语言改代码与智能体模式。', ['编程', '代码补全', '代码编辑器', '智能体'], '编辑器 IDE'],
+  ['ghcopilot', 'GitHub Copilot', 'https://github.com/features/copilot', 'code', 'freemium', 'global', true,
+   'GitHub 推出的 AI 编程助手，可在主流编辑器中提供代码补全、聊天与代码审查。', ['编程', '代码补全', '插件', '代码审查'], 'GitHub Copilot'],
+  ['claudecode', 'Claude Code', 'https://claude.com/product/claude-code', 'code', 'paid', 'global', true,
+   'Anthropic 推出的编程智能体，可在终端中理解代码库并完成开发任务。', ['编程', '智能体', '命令行', '代码库'], 'Anthropic 终端'],
+  ['devin', 'Devin', 'https://devin.ai/', 'code', 'freemium', 'global', false,
+   'Cognition 推出的 AI 软件工程师智能体，可独立规划并完成开发任务。', ['编程', '智能体', '代码库'], 'Windsurf Codeium'],
+  ['trae', 'Trae', 'https://www.trae.cn/', 'code', 'freemium', 'cn', true,
+   '字节跳动推出的 AI 原生集成开发环境，分为国内版与国际版。', ['编程', '代码补全', '代码编辑器'], '字节跳动 IDE', 'https://lf-cdn.trae.com.cn/obj/trae-com-cn/trae_website_prod_cn/favicon.png'],
+  ['lingma', '通义灵码', 'https://lingma.aliyun.com/', 'code', 'freemium', 'cn', true,
+   '阿里云推出的智能编码助手，支持主流 IDE 的代码补全、问答与单测生成。', ['编程', '代码补全', '插件'], '阿里', 'https://img.alicdn.com/imgextra/i1/O1CN01BN6Jtc1lCfJNviV7H_!!6000000004783-2-tps-134-133.png'],
+  ['comate', '文心快码 Comate', 'https://comate.baidu.com/', 'code', 'freemium', 'cn', false,
+   '百度推出的 AI 编程助手，支持代码补全、自然语言生成代码与代码评审。', ['编程', '代码补全', '插件'], '百度 Comate'],
+  ['codebuddy', 'CodeBuddy', 'https://www.codebuddy.ai/', 'code', 'freemium', 'cn', false,
+   '腾讯推出的 AI 编程助手，支持代码补全、智能体开发与主流 IDE 插件。', ['编程', '代码补全', '插件', '智能体'], '腾讯'],
+  ['codex', 'OpenAI Codex', 'https://chatgpt.com/codex', 'code', 'paid', 'global', true,
+   'OpenAI 推出的软件工程智能体，可在本地或云端完成编码任务。', ['编程', '智能体', '命令行', '代码库'], 'OpenAI'],
+  ['v0', 'v0', 'https://v0.app/', 'code', 'freemium', 'global', true,
+   'Vercel 推出的生成式界面工具，用自然语言或截图快速生成前端界面。', ['前端', '界面生成', '原型'], 'Vercel 前端 UI', 'https://v0.app/assets/icon-light-32x32.png'],
+  ['bolt', 'Bolt', 'https://bolt.new/', 'code', 'freemium', 'global', true,
+   '在浏览器中用自然语言生成、编辑并部署全栈 Web 应用。', ['全栈', 'Web 应用', '原型'], 'StackBlitz', 'https://bolt.new/static/favicon.svg'],
+  ['lovable', 'Lovable', 'https://lovable.dev/', 'code', 'freemium', 'global', true,
+   '用对话方式生成并迭代 Web 应用的开发工具，适合非程序员快速搭建产品。', ['全栈', 'Web 应用', '无代码'], 'GPT Engineer'],
+  ['replit', 'Replit', 'https://replit.com/', 'code', 'freemium', 'global', true,
+   '在线编程平台，内置 AI 智能体，可从一句话开始创建、运行并部署应用。', ['全栈', 'Web 应用', '智能体'], '在线 IDE'],
+  ['cline', 'Cline', 'https://cline.bot/', 'code', 'oss', 'global', false,
+   '开源的 VS Code 编程智能体插件，可读写文件、执行命令并逐步完成开发任务。', ['编程', '智能体', '插件', '开源'], 'VS Code 插件', 'https://cline.bot/assets/branding/favicons/favicon-16x16.png'],
+
+  /* ---- AI 图像 ---- */
+  ['midjourney', 'Midjourney', 'https://www.midjourney.com/', 'image', 'paid', 'global', true,
+   '以艺术风格见长的 AI 绘画工具，通过文字提示生成高质量图像。', ['图像生成', '艺术风格', '提示词'], 'MJ 绘画'],
+  ['sdxl', 'Stable Diffusion', 'https://stability.ai/', 'image', 'oss', 'global', true,
+   'Stability AI 推出的开源图像生成模型，可本地部署，拥有庞大的模型社区。', ['图像生成', '开源', '本地运行', '模型'], 'SD 绘画'],
+  ['flux', 'FLUX', 'https://bfl.ai/', 'image', 'freemium', 'global', false,
+   'Black Forest Labs 推出的图像生成模型系列，文字渲染与写实表现出色。', ['图像生成', '文字渲染', '模型'], 'Flux 绘画'],
+  ['firefly', 'Adobe Firefly', 'https://firefly.adobe.com/', 'image', 'freemium', 'global', true,
+   'Adobe 推出的生成式 AI 工具，强调训练素材合规与商用安全，并与 Photoshop 打通。', ['图像生成', '商用', '图片编辑'], 'Adobe'],
+  ['ideogram', 'Ideogram', 'https://ideogram.ai/', 'image', 'freemium', 'global', false,
+   '擅长在图像中生成清晰文字的 AI 绘图工具，适合海报与设计排版。', ['图像生成', '文字渲染', '海报'], '海报'],
+  ['leonardo', 'Leonardo.Ai', 'https://leonardo.ai/', 'image', 'freemium', 'global', false,
+   '面向创意与游戏资产的 AI 图像平台，提供多种风格模型与自定义模型训练。', ['图像生成', '模型', '游戏'], '游戏素材'],
+  ['recraft', 'Recraft', 'https://www.recraft.ai/', 'image', 'freemium', 'global', false,
+   '可生成矢量图与风格统一图像的 AI 设计工具，适合图标、插画与标志。', ['图像生成', '矢量图', '设计'], 'logo 矢量', 'https://static.recraft.ai/apps/icon.png'],
+  ['krea', 'Krea', 'https://www.krea.ai/', 'image', 'freemium', 'global', false,
+   '实时生成的 AI 创意平台，支持绘画、图像增强、视频生成与模型训练。', ['图像生成', '实时生成', '视频生成', '图片编辑'], ''],
+  ['liblib', 'LiblibAI', 'https://www.liblib.art/', 'image', 'freemium', 'cn', true,
+   '国内的 AI 绘画模型分享平台，可在线体验 Stable Diffusion 等模型。', ['图像生成', '模型', '开源', '提示词'], '哩布哩布'],
+  ['whee', '美图 WHEE', 'https://www.whee.com/', 'image', 'freemium', 'cn', false,
+   '美图推出的 AI 视觉创作平台，支持文生图、图生图与电商图片制作。', ['图像生成', '图片编辑', '电商'], '美图'],
+  ['duiyou', '堆友', 'https://d.design/', 'image', 'free', 'cn', false,
+   '阿里巴巴推出的设计平台，提供 AI 绘画、设计素材与 3D 素材。', ['图像生成', '设计', '电商'], '阿里', 'https://img.alicdn.com/imgextra/i3/O1CN010iSXb51reVHSvdd6n_!!6000000005656-2-tps-100-100.png'],
+  /* ---- AI 视频 ---- */
+  ['sora', 'Sora', 'https://sora.com/', 'video', 'freemium', 'global', true,
+   'OpenAI 推出的视频生成工具，可根据文字或图片生成视频。', ['视频生成', '图生视频'], 'OpenAI'],
+  ['runway', 'Runway', 'https://runway.com/', 'video', 'freemium', 'global', true,
+   '面向创作者的视频平台，提供文生视频、视频编辑与视觉特效工具。', ['视频生成', '视频编辑', '特效'], 'Gen'],
+  ['pika', 'Pika', 'https://pika.art/', 'video', 'freemium', 'global', true,
+   '易上手的视频生成工具，提供多种创意特效，适合社交媒体短片。', ['视频生成', '特效', '图生视频'], ''],
+  ['kling', '可灵AI', 'https://klingai.com/', 'video', 'freemium', 'cn', true,
+   '快手推出的视频生成模型，支持文生视频、图生视频与首尾帧控制。', ['视频生成', '图生视频', '首尾帧'], 'Kling 快手'],
+  ['jimeng', '即梦AI', 'https://jimeng.jianying.com/', 'video', 'freemium', 'cn', true,
+   '字节跳动推出的一站式创作平台，支持文生图、图生视频与智能配音。', ['视频生成', '图像生成', '图生视频'], '字节跳动 Dreamina', 'https://lf3-lv-buz.vlabstatic.com/obj/image-lvweb-buz/common/images/dreamina-v1.ico'],
+  ['hailuo', '海螺AI', 'https://hailuoai.com/', 'video', 'freemium', 'cn', true,
+   'MiniMax 推出的 AI 助手，可生成视频与语音，也可进行对话。', ['视频生成', '语音', '对话'], 'MiniMax'],
+  ['vidu', 'Vidu', 'https://www.vidu.cn/', 'video', 'freemium', 'cn', false,
+   '生数科技推出的视频生成模型，支持参考生视频，可保持角色一致性。', ['视频生成', '图生视频', '角色一致性'], '生数', 'https://www.vidu.cn/logo.svg'],
+  ['pixverse', 'PixVerse', 'https://pixverse.ai/', 'video', 'freemium', 'global', false,
+   '爱诗科技推出的视频生成平台，提供多种特效模板与图生视频。', ['视频生成', '特效', '图生视频'], '爱诗', 'https://cdn.pixverse.ai/media/pixverse/favicon.svg'],
+  ['luma', 'Dream Machine', 'https://lumalabs.ai/dream-machine', 'video', 'freemium', 'global', false,
+   'Luma AI 推出的视频生成模型，可从文字或图片快速生成流畅的视频。', ['视频生成', '图生视频'], 'Luma'],
+  ['heygen', 'HeyGen', 'https://www.heygen.com/', 'video', 'freemium', 'global', true,
+   '数字人视频平台，可生成口播视频、翻译视频并创建个人数字分身。', ['数字人', '视频翻译', '口播'], '数字人'],
+  ['synthesia', 'Synthesia', 'https://www.synthesia.io/', 'video', 'freemium', 'global', false,
+   '面向企业的数字人视频平台，常用于培训、讲解与多语言内容制作。', ['数字人', '培训', '多语言'], '数字人'],
+  ['capcut', '剪映', 'https://www.capcut.cn/', 'video', 'freemium', 'cn', true,
+   '字节跳动推出的视频剪辑工具，集成图文成片、智能字幕与 AI 音色。', ['视频编辑', '智能剪辑', '字幕'], '剪辑 字幕', 'https://lf3-s.vlabstatic.com/obj/vilab-static/ies/ulike/web/resource/fe_official/assets/imgs/lv/favicon.ico'],
+  ['opusclip', 'Opus Clip', 'https://www.opus.pro/', 'video', 'freemium', 'global', false,
+   '把长视频自动切成短视频片段的工具，并自动添加字幕与排版。', ['智能剪辑', '字幕', '短视频'], '切片', 'https://cdn.prod.website-files.com/6388604483b03a9ecb34d695/64351a9e4e9223f5e0f46d64_ico-final.png'],
+
+  /* ---- AI 音频 ---- */
+  ['suno', 'Suno', 'https://suno.com/', 'audio', 'freemium', 'global', true,
+   '输入歌词或主题即可生成带人声歌曲的 AI 音乐工具。', ['音乐生成', '歌词', '人声'], '音乐'],
+  ['udio', 'Udio', 'https://www.udio.com/', 'audio', 'freemium', 'global', false,
+   'AI 音乐生成平台，可按风格和歌词创作歌曲，支持局部重新生成与编辑。', ['音乐生成', '歌词', '人声'], '音乐'],
+  ['elevenlabs', 'ElevenLabs', 'https://elevenlabs.io/', 'audio', 'freemium', 'global', true,
+   '语音平台，提供文字转语音、声音克隆、配音与语音转文字。', ['语音合成', '声音克隆', '配音', '语音转文字'], 'TTS 配音'],
+  ['iflyrec', '讯飞听见', 'https://iflyrec.com/', 'audio', 'freemium', 'cn', true,
+   '科大讯飞推出的语音转写工具，适合会议记录、访谈整理与视频字幕。', ['语音转文字', '会议纪要', '字幕'], '转写 录音', 'https://www.iflyrec.com/static/imgs/favicon.ico'],
+  ['fishaudio', 'Fish Audio', 'https://fish.audio/', 'audio', 'freemium', 'global', false,
+   '提供语音合成与声音克隆的平台，底层为开源的 Fish Speech 模型。', ['语音合成', '声音克隆', '开源'], 'TTS'],
+  ['murf', 'Murf AI', 'https://murf.ai/', 'audio', 'freemium', 'global', false,
+   '面向视频与演示的配音工具，提供多种音色与语音编辑功能。', ['语音合成', '配音'], 'TTS'],
+
+  /* ---- AI 办公 ---- */
+  ['gamma', 'Gamma', 'https://gamma.app/', 'office', 'freemium', 'global', true,
+   '用一句话生成演示文稿、网页与文档的工具，可边改边自动排版。', ['PPT', '演示文稿', '文档'], 'PPT 幻灯片'],
+  ['notion', 'Notion AI', 'https://www.notion.com/product/ai', 'office', 'freemium', 'global', true,
+   '集成在 Notion 中的 AI 助手，可在笔记与知识库中写作、总结与问答。', ['笔记', '知识库', '写作', '文档'], '笔记 知识库', 'https://www.notion.com/front-static/shared/logos/block-sticker-v3.svg'],
+  ['canva', 'Canva', 'https://www.canva.com/magic-studio/', 'office', 'freemium', 'global', true,
+   '在线设计平台，集成文生图、智能编辑与 AI 文案等功能。', ['设计', '图像生成', 'PPT', '图片编辑'], '可画 设计 海报'],
+  ['m365copilot', 'Microsoft 365 Copilot', 'https://www.microsoft.com/microsoft-365/copilot', 'office', 'paid', 'global', true,
+   '集成在 Word、Excel、Outlook 等应用中的助手，可起草文档、分析数据与整理会议。', ['文档', '邮件', '会议', '表格'], '微软 Office'],
+  ['wps', 'WPS AI', 'https://www.wps.cn/', 'office', 'freemium', 'cn', true,
+   '金山办公 WPS 集成的 AI 能力，可在文档、表格和演示中生成、总结与排版。', ['文档', '表格', 'PPT'], 'WPS Office'],
+  ['zhiwen', '讯飞智文', 'https://zhiwen.xfyun.cn/', 'office', 'freemium', 'cn', true,
+   '科大讯飞推出的文档与 PPT 生成工具，可根据主题或资料一键成稿。', ['PPT', '文档'], 'PPT', 'https://zhiwen.xfyun.cn/favicon.png'],
+  ['tingwu', '通义听悟', 'https://tingwu.aliyun.com/', 'office', 'freemium', 'cn', true,
+   '阿里云推出的音视频转写工具，可生成会议纪要、章节速览与要点总结。', ['会议纪要', '语音转文字', '字幕'], '录音 会议', 'https://g.alicdn.com/idst-fe/mind-meeting-assistant2/0.0.189/favicon.png'],
+  ['feishu', '飞书', 'https://www.feishu.cn/', 'office', 'freemium', 'cn', true,
+   '字节跳动推出的协作平台，内置智能伙伴，可总结会议、撰写文档与自动执行流程。', ['协作', '会议纪要', '文档', '工作流'], '协作'],
+  ['dingtalk', '钉钉', 'https://www.dingtalk.com/', 'office', 'freemium', 'cn', true,
+   '阿里巴巴推出的协作平台，集成 AI 助理，可处理会议纪要、审批与业务问答。', ['协作', '会议纪要', '智能体'], '协作'],
+  ['otter', 'Otter.ai', 'https://otter.ai/', 'office', 'freemium', 'global', true,
+   '英文会议的记录助手，可实时转写、生成摘要并提取待办事项。', ['会议纪要', '语音转文字'], '会议'],
+  ['boardmix', 'boardmix', 'https://boardmix.cn/', 'office', 'freemium', 'cn', false,
+   '在线协作白板，可生成思维导图、流程图、便签与图片。', ['思维导图', '流程图', '头脑风暴', '协作'], '白板 博思', 'https://cms.boardmix.cn/images/board.ico'],
+  ['beautiful', 'Beautiful.ai', 'https://www.beautiful.ai/', 'office', 'paid', 'global', false,
+   '智能排版的演示文稿工具，幻灯片布局随内容自动调整。', ['PPT', '演示文稿'], 'PPT'],
+
+  /* ---- AI 搜索 ---- */
+  ['perplexity', 'Perplexity', 'https://www.perplexity.ai/', 'search', 'freemium', 'global', true,
+   '带引用来源的 AI 搜索引擎，可联网检索、追问并进行深度研究。', ['联网搜索', '引用来源', '深度研究'], ''],
+  ['metaso', '秘塔AI搜索', 'https://metaso.cn/', 'search', 'freemium', 'cn', true,
+   '没有广告的 AI 搜索引擎，提供简洁、深入与学术三种搜索模式。', ['联网搜索', '学术', '引用来源'], '秘塔'],
+  ['quark', '夸克', 'https://quark.cn/', 'search', 'freemium', 'cn', true,
+   '阿里巴巴旗下的 AI 助手与浏览器，集搜索、网盘、扫描与学习工具于一体。', ['联网搜索', '浏览器', '学习'], '浏览器', 'https://gw.alicdn.com/imgextra/i3/O1CN018r2tKf28YP7ev0fPF_!!6000000007944-2-tps-48-48.png'],
+  ['baidusearch', '百度AI搜索', 'https://chat.baidu.com/', 'search', 'free', 'cn', true,
+   '百度推出的对话式搜索，可结合大模型回答问题并进行深度搜索。', ['联网搜索', '多模态'], '百度'],
+  ['nami', '纳米AI搜索', 'https://www.n.cn/', 'search', 'freemium', 'cn', false,
+   '360 推出的 AI 搜索引擎，聚合多家模型，支持搜索、写作与智能体。', ['联网搜索', '多模型', '智能体'], '360'],
+  ['tiangong', '天工', 'https://www.tiangong.cn/', 'search', 'freemium', 'cn', false,
+   '昆仑万维推出的 AI 搜索助手，提供搜索、文档阅读、音乐生成等功能。', ['联网搜索', '文档阅读', '音乐生成'], ''],
+  ['genspark', 'Genspark', 'https://www.genspark.ai/', 'search', 'freemium', 'global', false,
+   'AI 搜索与智能体平台，可生成定制的结果页、研究报告与演示文稿。', ['联网搜索', '智能体', '深度研究', 'PPT'], ''],
+  ['devv', 'Devv', 'https://devv.ai/', 'search', 'freemium', 'global', false,
+   '面向程序员的 AI 搜索引擎，可直接检索 GitHub 代码仓库并给出答案。', ['编程', '联网搜索', '代码搜索'], ''],
+  ['phind', 'Phind', 'https://www.phind.com/', 'search', 'freemium', 'global', false,
+   '面向开发者的 AI 搜索与问答工具，擅长解答技术问题。', ['编程', '联网搜索'], ''],
+
+  /* ---- AI 翻译 ---- */
+  ['immersivetranslate', '沉浸式翻译', 'https://immersivetranslate.com/', 'translate', 'freemium', 'global', true,
+   '以双语对照方式翻译网页、PDF 与电子书的浏览器插件，支持多种 AI 引擎。', ['翻译', '双语对照', '插件'], '双语'],
+  ['deepl', 'DeepL', 'https://www.deepl.com/', 'translate', 'freemium', 'global', true,
+   '以译文自然著称的翻译服务，支持文本、文档与整页翻译。', ['翻译', '文档', '润色'], ''],
+  ['caiyunfanyi', '彩云小译', 'https://fanyi.caiyunapp.com/', 'translate', 'freemium', 'cn', false,
+   '彩云科技推出的翻译工具，支持网页双语对照、文档翻译与同声传译。', ['翻译', '双语对照'], ''],
+  ['youdao', '有道翻译', 'https://fanyi.youdao.com/', 'translate', 'freemium', 'cn', true,
+   '网易旗下的翻译服务，支持文本、文档、图片与网页翻译。', ['翻译', '文档', '图片理解'], '网易'],
+  ['baidufanyi', '百度翻译', 'https://fanyi.baidu.com/', 'translate', 'freemium', 'cn', true,
+   '百度推出的翻译服务，支持文本、文档、图片与网页翻译。', ['翻译', '文档', '图片理解'], ''],
+
+  /* ---- 智能体与自动化 ---- */
+  ['manus', 'Manus', 'https://manus.im/', 'agent', 'freemium', 'global', true,
+   '通用 AI 智能体，可自主规划并执行调研、数据分析、内容制作等多步骤任务。', ['智能体', '任务自动化', '深度研究'], 'Agent'],
+  ['coze', '扣子', 'https://www.coze.cn/', 'agent', 'freemium', 'cn', true,
+   '字节跳动推出的智能体开发平台，可通过拖拽方式搭建并发布聊天机器人。', ['智能体', '工作流', '知识库', '无代码'], 'Coze', 'https://lf-lite-trae.toscdn.com/obj/coze-web-cn/coze-space/static/favicon3.ico'],
+  ['dify', 'Dify', 'https://dify.ai/', 'agent', 'oss', 'global', true,
+   '开源的大模型应用开发平台，支持编排工作流、构建智能体与知识库问答。', ['智能体', '工作流', '知识库', '开源'], '', 'https://dify.ai/favicon.svg'],
+  ['n8n', 'n8n', 'https://n8n.io/', 'agent', 'oss', 'global', true,
+   '可自托管的工作流自动化工具，支持数百种应用集成，并可编排 AI 流程。', ['工作流', '任务自动化', '集成', '开源'], ''],
+  ['zapier', 'Zapier', 'https://zapier.com/', 'agent', 'freemium', 'global', true,
+   '连接数千款应用的自动化平台，可用无代码方式搭建跨应用工作流。', ['工作流', '任务自动化', '集成', '无代码'], ''],
+  ['make', 'Make', 'https://www.make.com/', 'agent', 'freemium', 'global', false,
+   '可视化的自动化平台，通过拖拽模块连接应用与 AI 模型。', ['工作流', '任务自动化', '集成', '无代码'], '', 'https://cdn.prod.website-files.com/6a294495bc84130c6dd0c4fd/6a7b944121e8a94aaf6ca04f_favicon-32x32.png'],
+  ['langchain', 'LangChain', 'https://www.langchain.com/', 'agent', 'oss', 'global', true,
+   '构建大模型应用与智能体的开源开发框架，提供 LangGraph 等编排工具。', ['智能体', '框架', '开源', '编程'], 'LangGraph', 'https://cdn.prod.website-files.com/65b8cd72835ceeacd4449a53/69a17e4a429d54e956e2a763_favicon.png'],
+  ['crewai', 'CrewAI', 'https://www.crewai.com/', 'agent', 'oss', 'global', false,
+   '用于编排多个智能体协作完成任务的 Python 框架。', ['智能体', '框架', '开源', '编程'], ''],
+  ['baiduagents', '文心智能体平台', 'https://agents.baidu.com/', 'agent', 'free', 'cn', false,
+   '百度推出的智能体搭建平台，可通过对话方式创建并发布智能体。', ['智能体', '无代码'], ''],
+
+  /* ---- 模型与开发平台 ---- */
+  ['openai-platform', 'OpenAI 开放平台', 'https://platform.openai.com/', 'platform', 'paid', 'global', true,
+   '调用 OpenAI 的对话、图像、语音与向量模型 API 的开发者平台。', ['API', '模型', '编程'], 'OpenAI API'],
+  ['anthropic-platform', 'Anthropic 开放平台', 'https://www.anthropic.com/', 'platform', 'paid', 'global', true,
+   '调用 Claude 系列模型 API 的开发者平台，提供文档、SDK 与开发工具。', ['API', '模型', '编程'], 'Claude API'],
+  ['aistudio', 'Google AI Studio', 'https://aistudio.google.com/', 'platform', 'freemium', 'global', true,
+   'Google 面向开发者的模型平台，可在线试用 Gemini 并获取 API 密钥。', ['API', '模型', '多模态'], 'Gemini API'],
+  ['deepseek-platform', 'DeepSeek 开放平台', 'https://platform.deepseek.com/', 'platform', 'freemium', 'cn', true,
+   '调用 DeepSeek 对话与推理模型 API 的开放平台。', ['API', '模型', '开源'], '', 'https://fe-static.deepseek.com/platform/favicon.svg'],
+  ['bailian', '阿里云百炼', 'https://www.aliyun.com/product/bailian', 'platform', 'freemium', 'cn', true,
+   '阿里云的大模型服务平台，提供模型调用、应用编排与模型微调。', ['API', '模型', '智能体'], '通义千问'],
+  ['volcark', '火山方舟', 'https://www.volcengine.com/product/ark', 'platform', 'freemium', 'cn', false,
+   '字节跳动推出的大模型服务平台，提供豆包与 Seed 系列模型的 API 调用。', ['API', '模型', '智能体'], '豆包 火山引擎', 'https://portal.volccdn.com/obj/volcfe/misc/favicon.png'],
+  ['siliconflow', '硅基流动', 'https://www.siliconflow.cn/', 'platform', 'freemium', 'cn', true,
+   '国内的模型推理服务平台，可在一个 API 下调用多种开源模型。', ['API', '模型', '开源'], 'SiliconFlow'],
+  ['openrouter', 'OpenRouter', 'https://openrouter.ai/', 'platform', 'freemium', 'global', true,
+   '大模型 API 聚合平台，可用统一接口调用多家厂商的不同模型。', ['API', '模型', '多模型'], ''],
+  ['bigmodel', '智谱开放平台', 'https://open.bigmodel.cn/', 'platform', 'freemium', 'cn', false,
+   '调用 GLM 系列模型 API 的开放平台，并提供智能体开发工具。', ['API', '模型', '智能体'], 'GLM', 'https://open.bigmodel.cn/static/images/favicon.png'],
+  ['qianfan', '百度千帆', 'https://cloud.baidu.com/product/qianfan.html', 'platform', 'freemium', 'cn', false,
+   '百度推出的大模型平台，提供模型调用、精调与应用开发工具。', ['API', '模型', '智能体'], '文心', 'https://bce.bdstatic.com/img/newfavicon.ico'],
+  ['groq', 'Groq', 'https://groq.com/', 'platform', 'freemium', 'global', false,
+   '以推理速度快著称的模型推理平台，可运行多种开源模型。', ['API', '模型', '开源'], 'LPU'],
+  ['together', 'Together AI', 'https://www.together.ai/', 'platform', 'paid', 'global', false,
+   '面向开源模型的推理与微调平台，提供 API 与无服务器部署。', ['API', '模型', '开源'], '', 'https://cdn.prod.website-files.com/69654e88dce9154b5f1206dd/699e382b218f39bfa0a115d9_favicon.png'],
+
+  /* ---- 开源与本地部署 ---- */
+  ['ollama', 'Ollama', 'https://ollama.com/', 'local', 'oss', 'global', true,
+   '在本地一键运行开源大模型的命令行工具，支持 Llama、Qwen 等模型。', ['本地运行', '开源', '模型', '命令行'], '', 'https://ollama.com/public/icon-16x16.png'],
+  ['lmstudio', 'LM Studio', 'https://lmstudio.ai/', 'local', 'freemium', 'global', true,
+   '带图形界面的本地模型运行工具，可下载开源模型并通过聊天或 API 使用。', ['本地运行', '模型', 'API'], ''],
+  ['comfyui', 'ComfyUI', 'https://www.comfy.org/', 'local', 'oss', 'global', true,
+   '基于节点工作流的图像与视频生成界面，可本地部署并自由组合模型。', ['本地运行', '开源', '图像生成', '视频生成'], ''],
+  ['openwebui', 'Open WebUI', 'https://openwebui.com/', 'local', 'oss', 'global', false,
+   '可自托管的对话界面，可连接本地模型或 OpenAI 兼容接口。', ['本地运行', '开源', '对话', '知识库'], '', 'https://openwebui.com/favicon.png'],
+  ['anythingllm', 'AnythingLLM', 'https://anythingllm.com/', 'local', 'oss', 'global', false,
+   '开源的桌面与容器应用，可基于本地文档搭建个人知识库问答。', ['本地运行', '开源', '知识库', '文档阅读'], ''],
+  ['jan', 'Jan', 'https://jan.ai/', 'local', 'oss', 'global', false,
+   '开源的桌面应用，可在离线环境运行开源模型。', ['本地运行', '开源', '模型'], ''],
+  ['sdwebui', 'Stable Diffusion WebUI', 'https://github.com/AUTOMATIC1111/stable-diffusion-webui', 'local', 'oss', 'global', true,
+   '使用广泛的 Stable Diffusion 网页界面，插件生态丰富，可本地部署。', ['本地运行', '开源', '图像生成'], 'AUTOMATIC1111 SD WebUI'],
+  ['vllm', 'vLLM', 'https://vllm.ai/', 'local', 'oss', 'global', false,
+   '高吞吐的大模型推理与服务引擎，适合在生产环境部署开源模型。', ['开源', '模型', 'API', '编程'], ''],
+  ['llamacpp', 'llama.cpp', 'https://github.com/ggml-org/llama.cpp', 'local', 'oss', 'global', false,
+   '用 C++ 实现的大模型推理引擎，可在普通电脑乃至手机上本地运行模型。', ['本地运行', '开源', '模型', '命令行'], 'GGUF'],
+];
+
+const TOOLS = RAW.map(([id, name, url, cat, pricing, region, popular, desc, tags, alias, iconUrl]) => {
+  const host = new URL(url).host;
+  return { id, name, url, cat, pricing, region, popular, desc, tags, alias,
+    icon: iconUrl || 'https://' + host + '/favicon.ico',
+    hay: [name, alias, desc, tags.join(' '), CAT_BY_ID[cat].name, CAT_BY_ID[cat].kw].join(' ').toLowerCase() };
+});
+const TOOL_BY_ID = Object.fromEntries(TOOLS.map(t => [t.id, t]));
+
+/* ============ 本地存储：收藏、访问记录、主题都只保存在浏览器里 ============ */
+const NS = 'aitoolnav.';
+const mem = {};
+const store = {
+  get(key, fallback) {
+    try {
+      const raw = localStorage.getItem(NS + key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) {
+      return key in mem ? mem[key] : fallback;
+    }
+  },
+  set(key, value) {
+    mem[key] = value;
+    try { localStorage.setItem(NS + key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  },
+};
+
+const DEFAULT_STATE = { view: 'all', cat: 'all', q: '', sort: 'default', price: 'all', region: 'all' };
+const state = { ...DEFAULT_STATE };
+const savedFavs = store.get('favs', []);
+let favs = new Set(Array.isArray(savedFavs) ? savedFavs.filter(id => TOOL_BY_ID[id]) : []);
+let clicks = store.get('clicks', {});
+if (!clicks || typeof clicks !== 'object') clicks = {};
+let recoOffset = 0;
+let storageWarned = false;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ============ 推荐 ============
+   冷启动：按分类轮流挑选热门工具，保证四个推荐来自不同分类。
+   有收藏或访问记录后：同分类、共同标签越多，相似度越高；收藏权重高于访问。 */
+function diversify(list) {
+  const byCat = new Map();
+  for (const t of list) {
+    if (!byCat.has(t.cat)) byCat.set(t.cat, []);
+    byCat.get(t.cat).push(t);
+  }
+  const out = [];
+  while (byCat.size) {
+    for (const [cat, arr] of byCat) {
+      out.push(arr.shift());
+      if (!arr.length) byCat.delete(cat);
+    }
+  }
+  return out;
+}
+
+function similarity(a, b) {
+  const sameCat = a.cat === b.cat ? 2 : 0;
+  const shared = a.tags.filter(tag => b.tags.includes(tag)).length;
+  return sameCat + Math.min(shared, 3) * 1.2;
+}
+
+function recommend() {
+  const weights = new Map();
+  favs.forEach(id => weights.set(id, 3));
+  Object.keys(clicks).forEach(id => {
+    if (TOOL_BY_ID[id] && !favs.has(id)) weights.set(id, Math.min(clicks[id], 3) * 0.6);
+  });
+  const interacted = [...weights.keys()];
+  if (!interacted.length) {
+    // 人工挑选，按分类交替排列，共三页，每页四款
+    const picks = COLD_START.map(id => TOOL_BY_ID[id]).filter(Boolean);
+    const rest = TOOLS.filter(t => t.popular && !COLD_START.includes(t.id)).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+    return { cold: true, favCount: 0, items: picks.concat(diversify(rest)).map(t => ({ tool: t })) };
+  }
+  const scored = [];
+  for (const t of TOOLS) {
+    if (weights.has(t.id)) continue; // 已收藏或访问过的工具不再推荐
+    let score = 0, ref = null, refSim = 0, fromFav = false;
+    for (const id of interacted) {
+      const sim = similarity(TOOL_BY_ID[id], t);
+      if (sim <= 0) continue;
+      score += sim * weights.get(id);
+      if (sim > refSim) { refSim = sim; ref = TOOL_BY_ID[id]; fromFav = favs.has(id); }
+    }
+    if (score > 0) scored.push({ tool: t, score: score + (t.popular ? 0.3 : 0), ref, refSim, fromFav });
+  }
+  scored.sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name, 'zh-Hans-CN'));
+  return { cold: false, favCount: favs.size, items: scored };
+}
+
+const RECO_PAGE = 4;
+const RECO_POOL = 12;
+const COLD_START = ['claude', 'trae', 'ideogram', 'heygen', 'elevenlabs', 'notion', 'deepl', 'coze', 'dify', 'siliconflow', 'comfyui', 'ollama'];
+
+function pickReco() {
+  const r = recommend();
+  const pool = r.items.slice(0, RECO_POOL);
+  if (recoOffset >= pool.length) recoOffset = 0;
+  const items = [];
+  for (let i = 0; i < Math.min(RECO_PAGE, pool.length); i++) items.push(pool[(recoOffset + i) % pool.length]);
+  return { ...r, items, poolSize: pool.length };
+}
+
+function whyText(item) {
+  const origin = item.fromFav ? '你收藏的' : '你访问过的';
+  const ref = item.ref;
+  if (ref.cat === item.tool.cat) {
+    return `与${origin}「${ref.name}」同属「${CAT_BY_ID[ref.cat].name}」`;
+  }
+  const shared = ref.tags.filter(tag => item.tool.tags.includes(tag)).slice(0, 2);
+  return `和${origin}「${ref.name}」一样，都涉及${shared.map(t => '「' + t + '」').join('')}`;
+}
+
+/* ============ 渲染 ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (id, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+// 图标位：先显示名称首字母，站点图标加载成功后再覆盖显示
+function logoHTML(t, size) {
+  return `<span class="logo${size ? ' ' + size : ''}" aria-hidden="true"><span>${esc(t.name.trim()[0])}</span>` +
+    `<img src="${t.icon}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ` +
+    `onload="this.classList.add('loaded')" onerror="this.remove()"></span>`;
+}
+
+function favHTML(t) {
+  const on = favs.has(t.id);
+  return `<button class="fav" type="button" data-fav="${t.id}" aria-pressed="${on}" aria-label="${on ? '取消收藏' : '收藏'}${esc(t.name)}">${icon('i-heart')}</button>`;
+}
+
+function visitHTML(t) {
+  return `<a class="card-link" href="${t.url}" target="_blank" rel="noopener noreferrer" data-visit="${t.id}" aria-label="在新窗口打开 ${esc(t.name)} 官网"></a>`;
+}
+
+function cardHTML(t, i) {
+  return `<article class="card" style="--i:${i}">${favHTML(t)}${visitHTML(t)}` +
+    `<div class="card-head">${logoHTML(t)}<div><b>${esc(t.name)}</b><span class="card-meta">${PRICING[t.pricing]} · ${REGION[t.region]}</span></div></div>` +
+    `<p class="card-desc">${esc(t.desc)}</p>` +
+    `<div class="card-foot">${t.tags.slice(0, 3).map(x => `<span class="tag">${esc(x)}</span>`).join('')}${icon('i-external', 'card-go')}</div></article>`;
+}
+
+function recoCardHTML(item, why) {
+  const t = item.tool;
+  return `<article class="reco-card">${favHTML(t)}${visitHTML(t)}` +
+    `<div class="reco-top">${logoHTML(t, 'logo-lg')}<div><b>${esc(t.name)}</b><small>${CAT_BY_ID[t.cat].name} · ${PRICING[t.pricing]}</small></div></div>` +
+    `<p class="reco-desc">${esc(t.desc)}</p>` +
+    `<p class="reco-why">${icon('i-sparkles')}<span>${esc(why)}</span></p></article>`;
+}
+
+function emptyHTML(iconId, title, text, actions) {
+  const buttons = actions.map(a => `<button class="btn btn-sm${a.primary ? ' btn-primary' : ''}" type="button" data-action="${a.action}">${esc(a.label)}</button>`).join('');
+  return `<div class="empty">${icon(iconId)}<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row">${buttons}</div></div>`;
+}
+
+/* ---------- 筛选 ---------- */
+function matchesBase(t) {
+  return (state.price === 'all' || t.pricing === state.price) && (state.region === 'all' || t.region === state.region);
+}
+function matchesQuery(t) {
+  const words = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return words.every(w => t.hay.includes(w));
+}
+function inView(t) {
+  return state.view !== 'favs' || favs.has(t.id);
+}
+function filteredTools() {
+  const list = TOOLS.filter(t => inView(t) && (state.cat === 'all' || t.cat === state.cat) && matchesBase(t) && matchesQuery(t));
+  const byName = (a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN');
+  if (state.sort === 'name') return list.sort(byName);
+  // 综合排序：「常用直达」里的工具优先，其次是其他热门工具，同组内按名称排列
+  const rank = t => (QUICK.includes(t.id) ? 0 : t.popular ? 1 : 2);
+  return list.sort((a, b) => rank(a) - rank(b) || byName(a, b));
+}
+
+function renderCats() {
+  const base = TOOLS.filter(t => inView(t) && matchesBase(t) && matchesQuery(t));
+  const counts = {};
+  base.forEach(t => { counts[t.cat] = (counts[t.cat] || 0) + 1; });
+  const countOf = c => c.id === 'all' ? base.length : counts[c.id] || 0;
+  $('catList').innerHTML = CATS.map(c =>
+    `<button type="button" class="cat" data-cat="${c.id}" aria-current="${state.cat === c.id}">${icon(c.icon)}<span>${c.name}</span><span class="n">${countOf(c)}</span></button>`).join('');
+  $('mobileCats').innerHTML = CATS.map(c =>
+    `<button type="button" class="chip" data-cat="${c.id}" aria-pressed="${state.cat === c.id}"><span>${c.name}</span><span class="n">${countOf(c)}</span></button>`).join('');
+}
+
+function buildFilters() {
+  $('priceFilters').innerHTML = `<button type="button" class="chip" data-price="all">全部收费方式</button>` +
+    Object.entries(PRICING).map(([k, v]) => `<button type="button" class="chip" data-price="${k}">${v}</button>`).join('');
+  $('regionFilters').innerHTML = `<button type="button" class="chip" data-region="all">全部地区</button>` +
+    Object.entries(REGION).map(([k, v]) => `<button type="button" class="chip" data-region="${k}">${v}</button>`).join('');
+}
+function syncFilters() {
+  document.querySelectorAll('[data-price]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.price === state.price)));
+  document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.region === state.region)));
+  $('sortSelect').value = state.sort;
+  const input = $('searchInput');
+  if (input.value !== state.q) input.value = state.q;
+  $('searchBox').classList.toggle('has-value', !!state.q);
+}
+
+function renderGrid(animate) {
+  const list = filteredTools();
+  const grid = $('grid');
+  const inFavs = state.view === 'favs';
+  const q = state.q.trim();
+  const filtered = !!q || state.cat !== 'all' || state.price !== 'all' || state.region !== 'all';
+  $('dirName').textContent = q ? `「${q}」的搜索结果` : inFavs ? '我的收藏' : CAT_BY_ID[state.cat].name;
+  $('dirCount').textContent = `${list.length} 款`;
+  $('resultNote').textContent = `共 ${list.length} 款工具`;
+  $('favsBar').hidden = !(inFavs && favs.size > 0);
+  grid.classList.toggle('anim', !!animate && !reduceMotion.matches);
+  if (list.length) {
+    grid.innerHTML = list.map(cardHTML).join('');
+  } else if (inFavs && !favs.size) {
+    grid.innerHTML = emptyHTML('i-heart', '还没有收藏', '在工具卡片上点击心形按钮，喜欢的工具就会出现在这里。',
+      [{ label: '去发现工具', action: 'browse', primary: true }]);
+  } else if (filtered) {
+    grid.innerHTML = emptyHTML('i-search', inFavs ? '收藏里没有符合条件的工具' : '没有找到相关工具',
+      inFavs ? '换一个分类或清除筛选条件再看看。' : `没有找到与「${q}」相关的工具，换个更短的关键词，或清除筛选条件再试试。`,
+      [{ label: '清除筛选', action: 'reset', primary: true }]);
+  } else {
+    grid.innerHTML = emptyHTML('i-search', '这里还没有工具', '换一个分类看看。', [{ label: '查看全部工具', action: 'reset', primary: true }]);
+  }
+}
+
+function renderReco() {
+  const r = pickReco();
+  $('recoHeading').textContent = r.cold ? '热门精选' : '为你推荐';
+  $('recoHint').textContent = r.cold ? '收藏或访问几款工具后，这里会按你的喜好来推荐。'
+    : r.favCount ? `根据你收藏的 ${r.favCount} 款工具和访问记录挑选` : '根据你访问过的工具挑选';
+  $('recoShuffle').disabled = r.poolSize <= RECO_PAGE;
+  const COLD_WHY = '各分类中常用且知名度较高的工具';
+  $('recoGrid').innerHTML = r.items.map(item => recoCardHTML(item, r.cold ? COLD_WHY : whyText(item))).join('');
+}
+
+function renderHeader() {
+  $('favCount').textContent = favs.size;
+  $('viewAll').setAttribute('aria-pressed', String(state.view === 'all'));
+  $('viewFavs').setAttribute('aria-pressed', String(state.view === 'favs'));
+}
+
+function renderAll(animate) {
+  renderCats();
+  syncFilters();
+  renderGrid(animate);
+  renderHeader();
+  renderReco();
+}
+
+/* ---------- 状态与地址栏：筛选条件写入 # 后面，刷新或分享链接后可还原 ---------- */
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const pick = (key, allowed, fallback) => (allowed.includes(p.get(key)) ? p.get(key) : fallback);
+  state.view = pick('view', ['all', 'favs'], 'all');
+  state.cat = pick('cat', CATS.map(c => c.id), 'all');
+  state.sort = pick('sort', ['default', 'name'], 'default');
+  state.price = pick('price', Object.keys(PRICING), 'all');
+  state.region = pick('region', Object.keys(REGION), 'all');
+  state.q = (p.get('q') || '').slice(0, 60);
+  recoOffset = 0;
+}
+
+function writeHash() {
+  const p = new URLSearchParams();
+  Object.keys(state).forEach(k => { if (state[k] !== DEFAULT_STATE[k]) p.set(k, state[k]); });
+  const hash = '#' + p.toString();
+  if (location.hash === hash) return;
+  try { history.replaceState(null, '', hash); } catch (e) { /* 个别环境不允许改写地址，此时只是无法分享筛选状态 */ }
+}
+
+function update(patch, animate) {
+  Object.assign(state, patch);
+  writeHash();
+  renderAll(animate);
+}
+
+function setView(view) {
+  if (state.view === view) return;
+  update({ view }, true);
+  if (view === 'favs') {
+    $('directory').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+
+/* ---------- 收藏与访问记录 ---------- */
+function toggleFav(id) {
+  const t = TOOL_BY_ID[id];
+  if (!t) return;
+  const adding = !favs.has(id);
+  if (adding) favs.add(id); else favs.delete(id);
+  if (!store.set('favs', [...favs]) && !storageWarned) {
+    storageWarned = true;
+    toast('浏览器不允许保存数据，收藏只在本次打开期间有效');
+  }
+  const buttons = document.querySelectorAll('[data-fav="' + id + '"]');
+  buttons.forEach(b => {
+    b.setAttribute('aria-pressed', String(adding));
+    b.setAttribute('aria-label', (adding ? '取消收藏' : '收藏') + t.name);
+    if (!reduceMotion.matches) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  });
+  renderHeader();
+  renderReco();
+  if (state.view === 'favs') renderGrid(false);
+  if (adding) toast('已收藏「' + t.name + '」', '查看收藏', () => setView('favs'));
+  else toast('已取消收藏「' + t.name + '」');
+}
+
+function recordVisit(id) {
+  if (!TOOL_BY_ID[id]) return;
+  clicks[id] = Math.min((clicks[id] || 0) + 1, 20);
+  store.set('clicks', clicks);
+  renderReco();
+}
+
+let confirmTimer;
+function resetClearButton() {
+  const btn = $('clearFavs');
+  delete btn.dataset.confirm;
+  btn.innerHTML = icon('i-trash') + '清空收藏';
+}
+
+/* ---------- 轻提示 ---------- */
+let toastTimer;
+function hideToast() {
+  clearTimeout(toastTimer);
+  $('toast').classList.remove('show');
+}
+function toast(message, actionLabel, action) {
+  const el = $('toast');
+  el.innerHTML = `<span>${esc(message)}</span>` + (actionLabel ? `<button type="button">${esc(actionLabel)}</button>` : '');
+  const btn = el.querySelector('button');
+  if (btn) btn.addEventListener('click', () => { hideToast(); action(); });
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 3200);
+}
+
+/* ---------- 主题 ---------- */
+function syncThemeButton() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  $('themeToggle').innerHTML = icon(dark ? 'i-sun' : 'i-moon');
+  $('themeToggle').setAttribute('aria-label', dark ? '切换到浅色模式' : '切换到深色模式');
+}
+
+/* ---------- 搜索框占位文字：轮播示例关键词，让访客知道可以搜什么 ---------- */
+const HINTS = ['视频生成', '代码补全', 'PPT 生成', 'AI 搜索', '数字人', '思维导图'];
+function startTypewriter() {
+  if (reduceMotion.matches) return;
+  const input = $('searchInput');
+  const prefix = '搜索工具，如「';
+  let h = 0, i = 0, deleting = false, hold = 0;
+  setInterval(() => {
+    if (document.hidden || document.activeElement === input || input.value) return;
+    const word = HINTS[h];
+    if (!deleting) {
+      input.placeholder = prefix + word.slice(0, ++i) + '」';
+      if (i >= word.length) { deleting = true; hold = 6; }
+    } else if (hold > 0) {
+      hold--;
+    } else {
+      i -= 2;
+      input.placeholder = prefix + word.slice(0, Math.max(i, 0)) + '」';
+      if (i <= 0) { deleting = false; h = (h + 1) % HINTS.length; }
+    }
+  }, 180);
+}
+
+/* ---------- 初始化 ---------- */
+const QUICK = ['chatgpt', 'deepseek', 'kimi', 'doubao', 'cursor', 'midjourney', 'jimeng', 'kling', 'suno', 'perplexity', 'metaso', 'gamma'];
+$('quickGrid').innerHTML = QUICK.filter(id => TOOL_BY_ID[id]).map(id => {
+  const t = TOOL_BY_ID[id];
+  return `<a class="quick-item" href="${t.url}" target="_blank" rel="noopener noreferrer" data-visit="${t.id}" title="${esc(t.name)}">${logoHTML(t, 'logo-sm')}<span>${esc(t.name)}</span></a>`;
+}).join('');
+$('statTools').textContent = TOOLS.length;
+$('statCats').textContent = CATS.length - 1;
+$('statFree').textContent = TOOLS.filter(t => t.pricing === 'free' || t.pricing === 'oss').length;
+buildFilters();
+syncThemeButton();
+readHash();
+renderAll(false);
+startTypewriter();
+
+/* ---------- 事件 ---------- */
+let searchTimer;
+$('searchInput').addEventListener('input', e => {
+  const q = e.target.value;
+  $('searchBox').classList.toggle('has-value', !!q);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => update(state.q ? { q } : { q, cat: 'all' }, true), 120);
+});
+$('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && ($('searchInput').value || state.q)) update({ q: '' }, true);
+});
+$('searchClear').addEventListener('click', () => { update({ q: '' }, true); $('searchInput').focus(); });
+$('sortSelect').addEventListener('change', e => update({ sort: e.target.value }, true));
+$('viewAll').addEventListener('click', () => setView('all'));
+$('viewFavs').addEventListener('click', () => setView('favs'));
+$('recoShuffle').addEventListener('click', () => { recoOffset += RECO_PAGE; renderReco(); });
+$('clearFavs').addEventListener('click', () => {
+  const btn = $('clearFavs');
+  if (btn.dataset.confirm !== '1') {
+    btn.dataset.confirm = '1';
+    btn.innerHTML = icon('i-check') + '确认清空全部收藏';
+    clearTimeout(confirmTimer);
+    confirmTimer = setTimeout(resetClearButton, 4000);
+    return;
+  }
+  clearTimeout(confirmTimer);
+  favs.clear();
+  store.set('favs', []);
+  resetClearButton();
+  renderAll(false);
+  toast('已清空收藏');
+});
+$('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  store.set('theme', next);
+  syncThemeButton();
+});
+
+document.addEventListener('click', e => {
+  const fav = e.target.closest('[data-fav]');
+  if (fav) { toggleFav(fav.dataset.fav); return; }
+  const visit = e.target.closest('[data-visit]');
+  if (visit) { recordVisit(visit.dataset.visit); return; }
+  const cat = e.target.closest('[data-cat]');
+  if (cat) { update({ cat: cat.dataset.cat }, true); return; }
+  const price = e.target.closest('[data-price]');
+  if (price) { update({ price: price.dataset.price }, true); return; }
+  const region = e.target.closest('[data-region]');
+  if (region) { update({ region: region.dataset.region }, true); return; }
+  const action = e.target.closest('[data-action]');
+  if (action) {
+    if (action.dataset.action === 'browse') setView('all');
+    else update({ q: '', cat: 'all', price: 'all', region: 'all' }, true);
+  }
+});
+
+document.addEventListener('keydown', e => {
+  const el = document.activeElement;
+  const typing = el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+  if (e.key === '/' && !typing) { e.preventDefault(); $('searchInput').focus(); }
+});
+
+window.addEventListener('hashchange', () => { readHash(); renderAll(true); });
+</script>
+</body>
+</html>
+
